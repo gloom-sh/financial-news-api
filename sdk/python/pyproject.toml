@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gloom-data"
+version = "0.1.0"
+description = "Python client for the Gloom financial news API: ticker-linked stories over REST and WebSocket."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Gloom Finance", email = "hello@gloom.sh" }]
+keywords = ["financial news api", "stock news api", "websocket", "market data", "gloom"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Office/Business :: Financial",
+  "Typing :: Typed",
+]
+dependencies = ["httpx>=0.25"]
+
+[project.optional-dependencies]
+stream = ["websockets>=14"]
+pandas = ["pandas>=2"]
+
+[project.urls]
+Homepage = "https://gloom.sh/news"
+Documentation = "https://gloom.sh/datasets/docs/streaming"
+Repository = "https://github.com/gloom-sh/financial-news-api"
+
+[tool.hatch.build.targets.wheel]
+packages = ["gloom"]

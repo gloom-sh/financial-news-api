@@ -1,0 +1,10 @@
+services:
+  bot:
+    build:
+      context: ../..
+      dockerfile: examples/breaking-discord-bot/Dockerfile.${BOT_LANG:-typescript}
+    environment:
+      GLOOM_API_KEY: ${GLOOM_API_KEY:?set GLOOM_API_KEY}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:?set DISCORD_WEBHOOK_URL}
+      TICKERS: ${TICKERS:-}
+    restart: unless-stopped

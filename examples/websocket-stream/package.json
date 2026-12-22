@@ -1,0 +1,7 @@
+{
+  "name": "gloom-example-websocket-stream",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "bun wire.ts" },
+  "dependencies": { "@gloom/sdk": "workspace:*" }
+}

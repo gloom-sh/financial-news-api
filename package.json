@@ -1,0 +1,24 @@
+{
+  "name": "financial-news-api",
+  "private": true,
+  "description": "SDKs, starter kits and benchmark for the Gloom financial news API.",
+  "author": "Gloom Finance <hello@gloom.sh> (https://gloom.sh)",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "sdk/typescript",
+    "examples/*/typescript",
+    "examples/websocket-stream",
+    "examples/ai-research-agent"
+  ],
+  "scripts": {
+    "build": "bun run --cwd sdk/typescript build",
+    "test": "bun test",
+    "typecheck": "bun run build && tsc -p tsconfig.json",
+    "bench": "bun benchmark/run.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "typescript": "^5.7.0"
+  }
+}

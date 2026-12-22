@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "gloom-datasets": {
+      "url": "https://api.gloom.sh/v1/datasets/mcp?datasets=news,market-data",
+      "headers": { "Authorization": "Bearer gds_..." }
+    }
+  }
+}

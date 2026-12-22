@@ -1,0 +1,60 @@
+{
+  "name": "@gloom/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript client for the Gloom financial news API: ticker-linked stories over REST and WebSocket.",
+  "license": "MIT",
+  "author": "Gloom Finance <hello@gloom.sh> (https://gloom.sh)",
+  "homepage": "https://gloom.sh/news",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gloom-sh/financial-news-api.git",
+    "directory": "sdk/typescript"
+  },
+  "keywords": [
+    "financial news api",
+    "stock news api",
+    "websocket",
+    "market data",
+    "gloom"
+  ],
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "bun": "./src/index.ts",
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', '{\\\"type\\\":\\\"commonjs\\\"}\\n')\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

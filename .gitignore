@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+__pycache__/
+*.egg-info/
+.venv/
+.env
+.env.*
+benchmark/out/
+.DS_Store
