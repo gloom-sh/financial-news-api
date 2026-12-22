@@ -9,7 +9,7 @@
     "sdk/typescript",
     "examples/*/typescript",
     "examples/websocket-stream",
-    "examples/ai-research-agent"
+    "examples/research-workflow"
   ],
   "scripts": {
     "build": "bun run --cwd sdk/typescript build",

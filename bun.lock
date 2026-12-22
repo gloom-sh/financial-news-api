@@ -9,14 +9,14 @@
         "typescript": "^5.7.0",
       },
     },
-    "examples/ai-research-agent": {
-      "name": "gloom-example-research",
+    "examples/breaking-discord-bot/typescript": {
+      "name": "gloom-example-discord-bot",
       "dependencies": {
         "@gloom/sdk": "workspace:*",
       },
     },
-    "examples/breaking-discord-bot/typescript": {
-      "name": "gloom-example-discord-bot",
+    "examples/research-workflow": {
+      "name": "gloom-example-research",
       "dependencies": {
         "@gloom/sdk": "workspace:*",
       },
@@ -47,7 +47,7 @@
 
     "gloom-example-discord-bot": ["gloom-example-discord-bot@workspace:examples/breaking-discord-bot/typescript"],
 
-    "gloom-example-research": ["gloom-example-research@workspace:examples/ai-research-agent"],
+    "gloom-example-research": ["gloom-example-research@workspace:examples/research-workflow"],
 
     "gloom-example-websocket-stream": ["gloom-example-websocket-stream@workspace:examples/websocket-stream"],
 

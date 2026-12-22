@@ -9,8 +9,8 @@ A fixed, inspectable pipeline that produces a JSON brief you can read, store or 
 
 ```bash
 export GLOOM_API_KEY=gds_...
-bun install && bun examples/ai-research-agent/research.ts NVDA AMD
-pip install ./sdk/python && python3 examples/ai-research-agent/research.py NVDA AMD
+bun install && bun examples/research-workflow/research.ts NVDA AMD
+pip install ./sdk/python && python3 examples/research-workflow/research.py NVDA AMD
 ```
 
 To let an MCP client choose the calls itself, add [`mcp.json`](./mcp.json) to its configuration. Tools are named after endpoint IDs: `news_list` is `GET /v1/stories`. MCP calls cost the same credits as REST. See the [MCP docs](https://gloom.sh/datasets/docs/mcp).

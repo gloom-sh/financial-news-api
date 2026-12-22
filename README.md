@@ -22,7 +22,9 @@ curl -s "https://api.gloom.sh/v1/stories?tickers=NVDA&tickerTier=primary&limit=5
 ### TypeScript
 
 ```bash
-npm install @gloom/sdk
+# Install directly from GitHub today (or once published: npm install @gloom/sdk)
+git clone https://github.com/gloom-sh/financial-news-api.git
+cd financial-news-api && bun install
 ```
 
 ```ts
@@ -41,7 +43,7 @@ for await (const story of gloom.news.iterate({ tickers: "AAPL", maxItems: 200 })
 ### Python
 
 ```bash
-pip install "gloom-data[stream,pandas]"
+pip install "gloom-data[stream,pandas] @ git+https://github.com/gloom-sh/financial-news-api.git#subdirectory=sdk/python"
 ```
 
 ```python
@@ -152,7 +154,7 @@ A story with several concrete facts adds `keyFacts`, and a breaking story fills 
 
 | Plan | Price | Keys | Credits per month | `/v1/stories` list calls | WebSocket | Use |
 | --- | --- | --- | --- | --- | --- | --- |
-| Free sandbox | $0, no card | | | 100 per day | 1 stream | Real-time news on `AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, NFLX, JPM` |
+| Free sandbox | $0, no card | 1 | 100 per day | 100 per day | 1 stream | Real-time news on `AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, NFLX, JPM` |
 | News Personal | $99/mo ($990/yr) | 1 | 150,000 | 75,000 | Yes | All tickers, real time |
 | News Company | $299/mo ($2,990/yr) | 20 | 1,000,000 | 500,000 | Yes | Internal business use |
 | News Display (self-serve) | $499/mo ($4,990/yr) | 20 | 1,000,000 | 500,000 | Yes | Headlines, Gloom metadata and outbound source links in your app or website |
@@ -167,7 +169,7 @@ Current terms: [gloom.sh/datasets/pricing](https://gloom.sh/datasets/pricing).
 | NewsAPI.org | [examples/migrate-from-newsapi](examples/migrate-from-newsapi) | `articles[]` to `data[]`, `title` to `headline`, `q` to `tickers` or `query` |
 | Finnhub company news | [examples/migrate-from-finnhub](examples/migrate-from-finnhub) | `symbol` to `tickers`, `datetime` to `lastPublishedAt`, `related` to `tickerLinks[]` |
 
-Comparing providers: [financial news APIs](https://gloom.sh/alternatives/financial-news-apis).
+Comparing providers: [financial news APIs](https://gloom.sh/alternatives/financial-news-apis) · [live benchmark](https://gloom.sh/news/benchmark) · [free embeddable widget](https://gloom.sh/widgets).
 
 ## Starter kits
 
@@ -175,7 +177,7 @@ Comparing providers: [financial news APIs](https://gloom.sh/alternatives/financi
 | --- | --- |
 | [breaking-discord-bot](examples/breaking-discord-bot) | Posts breaking stories to a Discord channel. `docker compose up -d --build` |
 | [websocket-stream](examples/websocket-stream) | Real-time wire in the terminal |
-| [ai-research-agent](examples/ai-research-agent) | News API and MCP tools in a fixed research workflow with cited output |
+| [research-workflow](examples/research-workflow) | News API and MCP tools in a fixed research workflow with cited output |
 
 ## Benchmark
 
