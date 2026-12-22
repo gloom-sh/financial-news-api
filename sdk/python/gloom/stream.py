@@ -13,7 +13,7 @@ from typing import Any, AsyncIterator, Callable
 from .errors import GloomApiError
 from .types import NewsEvent
 
-DEFAULT_STREAM_URL = "wss://api.gloom.sh/v1/stream"
+DEFAULT_STREAM_URL = "wss://api.gloom.sh/v1/datasets/stream"
 
 # Close codes that a retry cannot fix: bad key, no access, disabled.
 _FATAL_CLOSE = {4001, 4002, 4003}

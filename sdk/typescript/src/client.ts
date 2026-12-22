@@ -17,7 +17,7 @@ import type {
 } from "./types.js"
 
 export const DEFAULT_BASE_URL = "https://api.gloom.sh/v1"
-export const DEFAULT_STREAM_URL = "wss://api.gloom.sh/v1/stream"
+export const DEFAULT_STREAM_URL = "wss://api.gloom.sh/v1/datasets/stream"
 
 export class GloomClient {
   readonly news: NewsResource

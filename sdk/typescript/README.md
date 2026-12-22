@@ -25,7 +25,7 @@ for await (const { event, story } of gloom.news.stream({ breakingOnly: true })) 
 | `news.get(id)` | `GET /v1/stories/{id}` |
 | `news.sources()` | `GET /v1/stories/sources` |
 | `news.facets()` | `GET /v1/stories/facets` |
-| `news.stream(options)` | `wss://api.gloom.sh/v1/stream` |
+| `news.stream(options)` | `wss://api.gloom.sh/v1/datasets/stream` |
 | `filings.events(params)` | `GET /v1/filing-events` |
 | `market.quotes(params)` | `GET /v1/market/quotes` |
 | `request(path, query)` | any `GET` route |

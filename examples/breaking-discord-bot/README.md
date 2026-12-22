@@ -1,6 +1,6 @@
 # Breaking news Discord bot
 
-Subscribes to `wss://api.gloom.sh/v1/stream` with `breakingOnly: true` and posts one embed per story: ticker pills, a merged-source count, key facts and a link to the publisher.
+Subscribes to `wss://api.gloom.sh/v1/datasets/stream` with `breakingOnly: true` and posts one embed per story: ticker pills, a merged-source count, key facts and a link to the publisher.
 
 ```bash
 export GLOOM_API_KEY=gds_...

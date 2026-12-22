@@ -35,7 +35,7 @@ asyncio.run(main())
 | `news.iter(max_items=None, **params)` | every page, following `meta.page.nextCursor` |
 | `news.get(story_id)` | `GET /v1/stories/{id}` |
 | `news.sources()`, `news.facets()` | filter values |
-| `news.stream(**options)` | `wss://api.gloom.sh/v1/stream` |
+| `news.stream(**options)` | `wss://api.gloom.sh/v1/datasets/stream` |
 | `news.to_dataframe(stories)` | one row per story (`[pandas]` extra) |
 | `filings.events(**params)` | `GET /v1/filing-events` |
 | `market.quotes(symbols)` | `GET /v1/market/quotes` |

@@ -2,7 +2,7 @@
 
 Gloom's news API returns one record per event, linked to tickers, with source counts and publisher links. This repository holds the TypeScript and Python SDKs, starter kits and an open benchmark.
 
-`https://api.gloom.sh/v1` · `wss://api.gloom.sh/v1/stream` · [Product](https://gloom.sh/news) · [Pricing](https://gloom.sh/datasets/pricing) · [Keys](https://gloom.sh/datasets/console)
+`https://api.gloom.sh/v1` · `wss://api.gloom.sh/v1/datasets/stream` · [Product](https://gloom.sh/news) · [Pricing](https://gloom.sh/datasets/pricing) · [Keys](https://gloom.sh/datasets/console)
 
 ## Quickstart
 
