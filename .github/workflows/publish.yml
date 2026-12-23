@@ -1,0 +1,76 @@
+name: Publish SDKs
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish-npm:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/typescript
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies and verify
+        run: |
+          bun install --frozen-lockfile --cwd ../..
+          bun run typecheck
+          bun test
+          npm run build
+
+      - name: Install npm 11 (required for trusted publishing)
+        run: npm install -g npm@11
+
+      - name: Publish @gloom-sh/sdk to npm
+        env:
+          NPM_BOOTSTRAP_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          PACKAGE_VERSION="$(node -p 'require("./package.json").version')"
+          if npm view "@gloom-sh/sdk@$PACKAGE_VERSION" version >/dev/null 2>&1; then
+            echo "@gloom-sh/sdk@$PACKAGE_VERSION is already on npm."
+            exit 0
+          fi
+          if [ -n "${NPM_BOOTSTRAP_TOKEN:-}" ]; then
+            export NODE_AUTH_TOKEN="$NPM_BOOTSTRAP_TOKEN"
+            npm publish --access public
+          else
+            npm publish --access public --provenance
+          fi
+
+  publish-pypi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test and build gloom-data
+        working-directory: sdk/python
+        run: |
+          python -m pip install --upgrade pip build httpx websockets
+          python -m unittest discover -s tests -v
+          python -m build
+
+      - name: Publish gloom-data to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: sdk/python/dist
+          skip-existing: true

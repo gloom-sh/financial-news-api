@@ -22,13 +22,11 @@ curl -s "https://api.gloom.sh/v1/stories?tickers=NVDA&tickerTier=primary&limit=5
 ### TypeScript
 
 ```bash
-# Install directly from GitHub today (or once published: npm install @gloom/sdk)
-git clone https://github.com/gloom-sh/financial-news-api.git
-cd financial-news-api && bun install
+npm install @gloom-sh/sdk
 ```
 
 ```ts
-import { GloomClient } from "@gloom/sdk"
+import { GloomClient } from "@gloom-sh/sdk"
 
 const gloom = new GloomClient()
 
@@ -43,7 +41,7 @@ for await (const story of gloom.news.iterate({ tickers: "AAPL", maxItems: 200 })
 ### Python
 
 ```bash
-pip install "gloom-data[stream,pandas] @ git+https://github.com/gloom-sh/financial-news-api.git#subdirectory=sdk/python"
+pip install "gloom-data[stream,pandas]"
 ```
 
 ```python
@@ -201,7 +199,7 @@ The same key and client reach other Gloom Data bands your plan covers: `client.f
 ## Repository
 
 ```text
-sdk/typescript   @gloom/sdk (no runtime dependencies)
+sdk/typescript   @gloom-sh/sdk (no runtime dependencies)
 sdk/python       gloom-data (import gloom)
 examples/        starter kits and migration guides
 benchmark/       multi-vendor comparison

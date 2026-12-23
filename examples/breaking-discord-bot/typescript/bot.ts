@@ -1,4 +1,4 @@
-import { GloomClient, type Story } from "@gloom/sdk"
+import { GloomClient, type Story } from "@gloom-sh/sdk"
 
 const webhook = process.env.DISCORD_WEBHOOK_URL
 if (!webhook) throw new Error("Set DISCORD_WEBHOOK_URL (Channel settings, Integrations, Webhooks).")

@@ -1,4 +1,4 @@
-import { GloomClient } from "@gloom/sdk"
+import { GloomClient } from "@gloom-sh/sdk"
 
 // Usage: bun wire.ts NVDA AAPL    (ALL=1 to include stories that are not breaking)
 const tickers = process.argv.slice(2)

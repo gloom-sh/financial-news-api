@@ -12,23 +12,23 @@
     "examples/breaking-discord-bot/typescript": {
       "name": "gloom-example-discord-bot",
       "dependencies": {
-        "@gloom/sdk": "workspace:*",
+        "@gloom-sh/sdk": "workspace:*",
       },
     },
     "examples/research-workflow": {
       "name": "gloom-example-research",
       "dependencies": {
-        "@gloom/sdk": "workspace:*",
+        "@gloom-sh/sdk": "workspace:*",
       },
     },
     "examples/websocket-stream": {
       "name": "gloom-example-websocket-stream",
       "dependencies": {
-        "@gloom/sdk": "workspace:*",
+        "@gloom-sh/sdk": "workspace:*",
       },
     },
     "sdk/typescript": {
-      "name": "@gloom/sdk",
+      "name": "@gloom-sh/sdk",
       "version": "0.1.0",
       "devDependencies": {
         "@types/node": "^22.0.0",
@@ -37,7 +37,7 @@
     },
   },
   "packages": {
-    "@gloom/sdk": ["@gloom/sdk@workspace:sdk/typescript"],
+    "@gloom-sh/sdk": ["@gloom-sh/sdk@workspace:sdk/typescript"],
 
     "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 

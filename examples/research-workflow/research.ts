@@ -3,7 +3,7 @@
  * add quotes (MCP), and print one JSON brief with a source link per claim.
  * Usage: bun research.ts NVDA AMD
  */
-import { GloomClient, type Story } from "@gloom/sdk"
+import { GloomClient, type Story } from "@gloom-sh/sdk"
 
 const MCP_URL = "https://api.gloom.sh/v1/datasets/mcp"
 

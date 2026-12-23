@@ -1,14 +1,14 @@
-# @gloom/sdk
+# @gloom-sh/sdk
 
 TypeScript client for the [Gloom financial news API](https://gloom.sh/news). No runtime dependencies. Node 22+, Bun, Deno, Cloudflare Workers.
 
 ```bash
-npm install @gloom/sdk
+npm install @gloom-sh/sdk
 export GLOOM_API_KEY=gds_...
 ```
 
 ```ts
-import { GloomClient } from "@gloom/sdk"
+import { GloomClient } from "@gloom-sh/sdk"
 
 const gloom = new GloomClient()
 const { data, meta } = await gloom.news.list({ tickers: ["NVDA"], limit: 10 })

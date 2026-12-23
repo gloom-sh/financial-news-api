@@ -1,5 +1,5 @@
 {
-  "name": "@gloom/sdk",
+  "name": "@gloom-sh/sdk",
   "version": "0.1.0",
   "description": "TypeScript client for the Gloom financial news API: ticker-linked stories over REST and WebSocket.",
   "license": "MIT",
