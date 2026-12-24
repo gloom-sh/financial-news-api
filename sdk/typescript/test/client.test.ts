@@ -70,6 +70,22 @@ describe("REST", () => {
     expect(capped.calls).toHaveLength(1)
   })
 
+  test("iterateChanges follows meta.cursor to the newest version", async () => {
+    const { gloom, calls } = client((url) => {
+      const cursor = Number(url.searchParams.get("cursor") ?? 0)
+      const data = cursor < 2 ? [{ id: String(cursor + 1), version: 1 }] : []
+      return json({ data, meta: { page: null, cursor: String(Math.min(cursor + 1, 2)) } })
+    })
+    const ids: string[] = []
+    let last = ""
+    const since = new Date("2026-12-24T00:00:00Z")
+    for await (const change of gloom.news.iterateChanges({ since, onCursor: (next) => (last = next) }))
+      ids.push(change.id)
+    expect(ids).toEqual(["1", "2"])
+    expect(last).toBe("2")
+    expect(calls[0]!.pathname).toBe("/v1/stories/changes")
+  })
+
   test("routes", async () => {
     const { gloom, calls } = client(() => json({ data: [], meta: { page: null } }))
     await gloom.news.get("a/b")
@@ -161,18 +177,44 @@ const news = (id: string) => ({ type: "news", event: "created", story: story(id)
 describe("stream", () => {
   test("subscribes after ready and yields stories", async () => {
     const { gloom, sockets } = streaming()
-    const stream = gloom.news.stream({ tickers: ["NVDA"], breakingOnly: true, minImportance: 60 })
+    const stream = gloom.news.stream({
+      tickers: ["NVDA"],
+      breakingOnly: true,
+      minImportance: 60,
+      events: "guidance_raised",
+      flash: true,
+    })
     const first = stream.next()
     await tick()
     expect(sockets[0]!.headers).toEqual({ Authorization: "Bearer gds_test" })
     expect(sockets[0]!.sent).toEqual([])
     sockets[0]!.frame({ type: "ready" })
     expect(sockets[0]!.sent).toEqual([
-      { type: "subscribe", news: { tickers: ["NVDA"], breakingOnly: true, minImportance: 60 } },
+      {
+        type: "subscribe",
+        news: {
+          tickers: ["NVDA"],
+          breakingOnly: true,
+          minImportance: 60,
+          events: ["guidance_raised"],
+          flash: true,
+        },
+      },
     ])
     sockets[0]!.frame({ type: "subscribed" })
     sockets[0]!.frame(news("a"))
     expect((await first).value).toMatchObject({ event: "created", story: { id: "a" } })
+    sockets[0]!.frame({ ...news("f"), event: "flash" })
+    expect((await stream.next()).value).toMatchObject({ event: "flash", story: { id: "f" } })
+    // A revision that adds no source is still an update; the same frame twice is one.
+    for (const version of [1, 2, 2, 3])
+      sockets[0]!.frame({ ...news("a"), event: "updated", story: { ...story("a"), version } })
+    const versions: unknown[] = []
+    for (let index = 0; index < 3; index += 1) {
+      const { value } = await stream.next()
+      if (value?.event === "updated") versions.push(value.story.version)
+    }
+    expect(versions).toEqual([1, 2, 3])
     stream.close()
     expect(sockets[0]!.closed).toBe(true)
     expect((await stream.next()).done).toBe(true)

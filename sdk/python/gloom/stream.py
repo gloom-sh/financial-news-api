@@ -39,6 +39,8 @@ async def stream_news(
     tickers: str | list[str] | None = None,
     breaking_only: bool | None = None,
     min_importance: int | None = None,
+    events: str | list[str] | None = None,
+    flash: bool | None = None,
     on_error: Callable[[Exception], None] | None = None,
     on_status: Callable[[str], None] | None = None,
     connect: Any = None,
@@ -57,6 +59,10 @@ async def stream_news(
         news["breakingOnly"] = breaking_only
     if min_importance is not None:
         news["minImportance"] = min_importance
+    if events:
+        news["events"] = events.split(",") if isinstance(events, str) else list(events)
+    if flash is not None:
+        news["flash"] = flash
     subscribe = json.dumps({"type": "subscribe", "news": news})
 
     queue: asyncio.Queue[tuple[_Connection, str, Any]] = asyncio.Queue()
@@ -177,12 +183,15 @@ async def stream_news(
                 story = frame.get("story") or {}
                 if not story.get("id"):
                     continue
-                event = "updated" if frame.get("event") == "updated" else "created"
+                event = frame.get("event") if frame.get("event") in ("updated", "flash") else "created"
                 breaking = story.get("breaking") or {}
                 # Old and new sockets overlap during a restart.
                 key = (
                     event,
                     story["id"],
+                    story.get("version"),
+                    (story.get("event") or {}).get("type"),
+                    story.get("headline"),
                     story.get("lastSeenAt"),
                     story.get("sourceCount"),
                     story.get("variantCount"),

@@ -6,12 +6,16 @@ import type {
   FilingEventsParams,
   GloomClientOptions,
   NewsFacets,
+  NewsChangesParams,
+  NewsEvent,
+  NewsFlashEvent,
   NewsListParams,
   NewsSource,
   NewsStreamOptions,
   Query,
   QuoteParams,
   Story,
+  StoryChange,
   WebSocketFactory,
   WebSocketLike,
 } from "./types.js"
@@ -129,6 +133,30 @@ class NewsResource {
     return this.client.request(`/stories/${encodeURIComponent(storyId)}`)
   }
 
+  /** Every version of a story as it was served, oldest first. */
+  changes(params: NewsChangesParams): Promise<ApiResponse<StoryChange[]>> {
+    return this.client.request("/stories/changes", { ...params } as unknown as Query)
+  }
+
+  /**
+   * Yields versions until the newest one. Each page is one billed call. Keep
+   * the cursor of the last page (onCursor) to go on from there later.
+   */
+  async *iterateChanges(
+    params: NewsChangesParams & { onCursor?: (cursor: string) => void },
+  ): AsyncGenerator<StoryChange, void, undefined> {
+    const { onCursor, ...query } = params
+    let cursor = query.cursor
+    while (true) {
+      const page = await this.changes({ ...query, cursor })
+      yield* page.data
+      const next = page.meta.cursor
+      if (next) onCursor?.(next)
+      if (!next || next === cursor || !page.data.length) return
+      cursor = next
+    }
+  }
+
   sources(): Promise<ApiResponse<NewsSource[]>> {
     return this.client.request("/stories/sources")
   }
@@ -138,7 +166,9 @@ class NewsResource {
   }
 
   /** Live stories. Server runtimes only: browsers cannot send the key header. */
-  stream(options: NewsStreamOptions = {}): NewsStream {
+  stream(options: NewsStreamOptions & { flash: true }): NewsStream<NewsEvent | NewsFlashEvent>
+  stream(options?: NewsStreamOptions): NewsStream
+  stream(options: NewsStreamOptions = {}): NewsStream<any> {
     return new NewsStream(this.socket, options)
   }
 }
