@@ -19,6 +19,15 @@ class TickerLink(TypedDict, total=False):
     sentiment: str | None
 
 
+class StoryEvent(TypedDict, total=False):
+    """What a story reports. New types may be added."""
+
+    type: str
+    status: Literal["happened", "scheduled", "proposed", "rumored", "denied", "commentary"] | None
+    effect: Literal["positive", "negative", "mixed", "none"] | None
+    confidence: int | None
+
+
 class Breaking(TypedDict, total=False):
     active: bool
     provisional: bool
@@ -67,6 +76,10 @@ class Story(TypedDict, total=False):
     sentiment: Literal["positive", "neutral", "negative"]
     sectors: list[str]
     scope: str
+    event: StoryEvent | None
+    stage: str | None
+    originalSource: str | None
+    isins: list[str]
     firstPublishedAt: str
     lastPublishedAt: str
     firstSeenAt: str
@@ -82,11 +95,26 @@ class Story(TypedDict, total=False):
     variantCount: int
     sourceCount: int
     tickerLinks: list[TickerLink]
+    version: int | None
+    revisedAt: str | None
     items: list[StoryItem]
 
 
+class StoryChange(TypedDict, total=False):
+    """One version of a story, as it was served."""
+
+    id: str
+    storyId: str
+    version: int
+    kind: Literal["new", "revised", "merged"]
+    changed: list[str]
+    availableAt: str
+    mergedInto: str | None
+    story: Story | None
+
+
 class NewsEvent(TypedDict):
-    event: Literal["created", "updated"]
+    event: Literal["created", "updated", "flash"]
     story: Story
     at: Any
 

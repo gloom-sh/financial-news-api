@@ -1,6 +1,6 @@
 # Financial News API: real-time stock news over REST and WebSocket
 
-Gloom's news API returns one record per event, linked to tickers, with source counts and publisher links. This repository holds the TypeScript and Python SDKs, starter kits and an open benchmark.
+Gloom's news API returns one record per event, typed and linked to tickers, with every revision, source counts and publisher links. This repository holds the TypeScript and Python SDKs, starter kits and an open benchmark.
 
 `https://api.gloom.sh/v1` · `wss://api.gloom.sh/v1/datasets/stream` · [Product](https://gloom.sh/news) · [Pricing](https://gloom.sh/datasets/pricing) · [Keys](https://gloom.sh/datasets/console)
 
@@ -33,8 +33,8 @@ const gloom = new GloomClient()
 const { data } = await gloom.news.list({ tickers: ["NVDA"], limit: 5 })
 for (const story of data) console.log(story.sourceCount, story.headline, story.primaryUrl)
 
-for await (const story of gloom.news.iterate({ tickers: "AAPL", maxItems: 200 })) {
-  console.log(story.lastPublishedAt, story.headline)
+for await (const story of gloom.news.iterate({ events: ["guidance_raised", "guidance_cut"], maxItems: 200 })) {
+  console.log(story.lastPublishedAt, story.event?.type, story.headline)
 }
 ```
 
@@ -63,14 +63,14 @@ from gloom import AsyncGloomClient
 
 async def main():
     async with AsyncGloomClient() as client:
-        async for event in client.news.stream(tickers=["NVDA", "AAPL"], breaking_only=True):
+        async for event in client.news.stream(tickers=["NVDA", "AAPL"], flash=True):
             print(event["event"], event["story"]["headline"])
 
 asyncio.run(main())
 ```
 
 ```ts
-for await (const { event, story } of gloom.news.stream({ tickers: ["NVDA", "AAPL"], breakingOnly: true })) {
+for await (const { event, story } of gloom.news.stream({ tickers: ["NVDA", "AAPL"], flash: true })) {
   console.log(event, story.headline)
 }
 ```
@@ -78,51 +78,76 @@ for await (const { event, story } of gloom.news.stream({ tickers: ["NVDA", "AAPL
 On the wire: wait for `{"type": "ready"}`, then send one message.
 
 ```json
-{"type": "subscribe", "news": {"tickers": ["NVDA"], "breakingOnly": true, "minImportance": 60}}
+{"type": "subscribe", "news": {"tickers": ["NVDA"], "events": ["guidance_raised"], "minImportance": 60, "flash": true}}
 ```
 
-Stories arrive as `{"type": "news", "event": "created" | "updated", "story": {...}, "at": "..."}`. On `{"type": "restarting", "closeAt": ...}`, open a replacement before `closeAt`. Both SDKs do this and reconnect after drops. Connect from a server: browsers cannot set the key header. See [streaming docs](https://gloom.sh/datasets/docs/streaming).
+Stories arrive as `{"type": "news", "event": "created" | "updated", "story": {...}, "at": "..."}`. With `flash`, company releases and filings also arrive as `"event": "flash"` the moment they land, about ten seconds before their stories: a headline, a link and the listings, no scores. On `{"type": "restarting", "closeAt": ...}`, open a replacement before `closeAt`. Both SDKs do this and reconnect after drops. Connect from a server: browsers cannot set the key header. See [streaming docs](https://gloom.sh/datasets/docs/streaming).
+
+### Every version of a story
+
+A story is revised as reports join it. `GET /v1/stories/changes` lists each version as it was served, with what `changed` and when it was `availableAt`, from 23 December 2026.
+
+```ts
+let cursor: string | undefined
+const since = "2026-12-24T00:00:00Z"
+for await (const change of gloom.news.iterateChanges({ since, events: "mna_announced", onCursor: (next) => (cursor = next) })) {
+  console.log(change.availableAt, change.version, change.changed, change.story?.headline)
+}
+```
+
+```python
+for change in client.news.iter_changes("2026-12-24T00:00:00Z", events="mna_announced"):
+    print(change["availableAt"], change["version"], change["changed"])
+```
+
+Send `meta.cursor` back as `cursor` to go on from the last read. Changes return no `meta.page`.
 
 ## Response
 
 `GET /v1/stories` answers `{"data": [...], "meta": {...}}`. Page with `meta.page.nextCursor`.
 
-One row from the public sample (`GET /v1/datasets/news/sample`, no key, 12 hours delayed), trimmed:
+One story as served on 23 December 2026, 1 minute 57 seconds after the company filed, trimmed:
 
 ```json
 {
-  "id": "99b760c6-b264-4439-afae-c0f6cf7669f1",
-  "headline": "Innovent Biologics acquires Puhe Biopharma to expand small-molecule R&D",
-  "summary": "Innovent Biologics said it will acquire all of Suzhou Puhe Biopharma for RMB1.5 billion in cash and potential out-licensing-linked payments.",
-  "topics": ["mna"],
+  "id": "317e128b-efa1-4435-8450-efedff09a763",
+  "headline": "Goosehead Insurance’s third-quarter revenue rose 17% to $110.1 million as net income fell to $12.4 million",
+  "summary": "Goosehead Insurance said third-quarter 2026 total revenue rose 17% year over year to $110.1 million, while net income fell to $12.4 million.",
+  "keyFacts": [
+    "Core revenue, a non-GAAP measure, increased 13% to $94.7 million.",
+    "Total written premiums rose 11% to $1.31 billion.",
+    "Earnings per share was $0.29, down 15% year over year; adjusted EPS rose 31% to $0.51.",
+    "Adjusted EBITDA increased 6% to $33.0 million from $31.1 million."
+  ],
+  "topics": ["earnings", "earn"],
   "sentiment": "neutral",
-  "sectors": ["health_care"],
-  "lastPublishedAt": "2026-12-21T00:00:00.000Z",
-  "primaryUrl": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1221/2026122100117.pdf",
-  "primaryPublisher": "HKEXnews",
-  "publishers": ["PR Newswire", "HKEXnews"],
+  "sectors": ["financials"],
+  "event": { "type": "earnings_results", "effect": "mixed", "status": "happened", "confidence": 100 },
+  "stage": "first_announcement",
+  "isins": ["US38267D1090"],
+  "lastPublishedAt": "2026-12-23T22:13:00.000Z",
+  "primaryUrl": "https://www.sec.gov/Archives/edgar/data/1726978/000172697826000103/0001726978-26-000103-index.htm",
+  "primaryPublisher": "SEC",
   "sourceCount": 2,
-  "variantCount": 2,
-  "scores": { "importance": 69, "urgency": 86, "marketImpact": 42, "novelty": 94, "confidence": 96 },
-  "breaking": { "active": false, "provisional": false, "kind": null, "reason": null },
+  "scores": { "novelty": 94, "urgency": 74, "confidence": 99, "importance": 61, "marketImpact": 42 },
   "tickerLinks": [
     {
-      "symbol": "1801",
-      "exchange": "XHKG",
-      "canonicalTicker": "1801:XHKG",
+      "symbol": "GSHD",
+      "exchange": "XNAS",
+      "canonicalTicker": "GSHD:XNAS",
       "relationType": "direct",
-      "displayTier": "primary",
-      "confidence": 0.99
+      "confidence": 0.98
     }
-  ]
+  ],
+  "version": 2,
+  "revisedAt": "2026-12-23T22:14:52.298Z"
 }
 ```
 
-A story with several concrete facts adds `keyFacts`, and a breaking story fills `breaking`. Illustrative values for a fictional company:
+A breaking story fills `breaking`. Illustrative values for a fictional company:
 
 ```json
 {
-  "keyFacts": ["Example Corp agreed to be bought for $40 a share in cash", "Closing is expected in the third quarter"],
   "breaking": {
     "active": true,
     "provisional": true,
@@ -137,6 +162,10 @@ A story with several concrete facts adds `keyFacts`, and a breaking story fills 
 
 | Field | Meaning |
 | --- | --- |
+| `event` | What happened: one of more than 50 `type`s, its `status`, its `effect` for holders and how sure the type is. Null for the first second or two |
+| `stage`, `originalSource` | Where the main report stands, and who it credits |
+| `isins` | The ISINs its releases list |
+| `version`, `revisedAt` | The story's last revision |
 | `sourceCount`, `variantCount` | Sources reporting the event, reports merged into it |
 | `keyFacts` | Factual bullet points |
 | `tickerLinks[].relationType` | `direct`, `parent`, `brand`, `counterparty`, `regulatory` or `competitor` |
@@ -146,7 +175,7 @@ A story with several concrete facts adds `keyFacts`, and a breaking story fills 
 
 ## Filters
 
-`feed`, `tickers`, `tickerTier`, `tickerRelations`, `topics`, `sectors`, `sentiment`, `minImportance`, `minUrgency`, `breaking`, `since`, `until`, `query`, `limit` (1 to 100), `cursor`. Qualify ambiguous symbols with an exchange (`7203:XTKS`). Python uses snake_case names.
+`feed`, `tickers`, `tickerTier`, `tickerRelations`, `events`, `topics`, `sectors`, `sentiment`, `minImportance`, `minUrgency`, `breaking`, `since`, `until`, `query`, `limit` (1 to 100), `cursor`. Qualify ambiguous symbols with an exchange (`7203:XTKS`). Python uses snake_case names.
 
 ## Pricing
 

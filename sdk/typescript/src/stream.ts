@@ -1,5 +1,5 @@
 import { GloomApiError } from "./errors.js"
-import type { NewsEvent, NewsStreamOptions, WebSocketFactory, WebSocketLike } from "./types.js"
+import type { NewsEvent, NewsFlashEvent, NewsStreamOptions, WebSocketFactory, WebSocketLike } from "./types.js"
 
 /** Close codes that a retry cannot fix: bad key, no access, disabled. */
 const FATAL_CLOSE = new Set([4001, 4002, 4003])
@@ -15,8 +15,10 @@ interface Connection {
   watchdog?: ReturnType<typeof setTimeout>
 }
 
-interface Waiter {
-  resolve: (result: IteratorResult<NewsEvent>) => void
+type StreamEvent = NewsEvent | NewsFlashEvent
+
+interface Waiter<Event> {
+  resolve: (result: IteratorResult<Event>) => void
   reject: (error: unknown) => void
 }
 
@@ -25,13 +27,15 @@ interface Waiter {
  * `restarting` frame opens the replacement before the old socket closes.
  * `close()` or leaving the for-await loop ends it.
  */
-export class NewsStream implements AsyncIterableIterator<NewsEvent> {
+export class NewsStream<Event extends StreamEvent = NewsEvent>
+  implements AsyncIterableIterator<Event>
+{
   readonly #url: string
   readonly #headers: Record<string, string>
   readonly #factory: WebSocketFactory
   readonly #options: NewsStreamOptions
-  readonly #queue: NewsEvent[] = []
-  readonly #waiters: Waiter[] = []
+  readonly #queue: Event[] = []
+  readonly #waiters: Waiter<Event>[] = []
   readonly #connections = new Set<Connection>()
   readonly #seen = new Set<string>()
   #current: Connection | null = null
@@ -58,7 +62,7 @@ export class NewsStream implements AsyncIterableIterator<NewsEvent> {
     return this
   }
 
-  next(): Promise<IteratorResult<NewsEvent>> {
+  next(): Promise<IteratorResult<Event>> {
     this.#start()
     const value = this.#queue.shift()
     if (value) return Promise.resolve({ value, done: false })
@@ -71,7 +75,7 @@ export class NewsStream implements AsyncIterableIterator<NewsEvent> {
     return new Promise((resolve, reject) => this.#waiters.push({ resolve, reject }))
   }
 
-  return(): Promise<IteratorResult<NewsEvent>> {
+  return(): Promise<IteratorResult<Event>> {
     this.close()
     return Promise.resolve({ value: undefined, done: true })
   }
@@ -177,11 +181,15 @@ export class NewsStream implements AsyncIterableIterator<NewsEvent> {
   #emit(frame: { event?: unknown; story?: any; at?: any }): void {
     const { story, at } = frame
     if (!story?.id) return
-    const event = frame.event === "updated" ? "updated" : "created"
+    const event =
+      frame.event === "updated" || frame.event === "flash" ? frame.event : "created"
     // Old and new sockets overlap during a restart.
     const key = [
       event,
       story.id,
+      story.version,
+      story.event?.type,
+      story.headline,
       story.lastSeenAt,
       story.sourceCount,
       story.variantCount,
@@ -191,21 +199,24 @@ export class NewsStream implements AsyncIterableIterator<NewsEvent> {
     if (this.#seen.has(key)) return
     this.#seen.add(key)
     if (this.#seen.size > DEDUPE_SIZE) this.#seen.delete(this.#seen.values().next().value as string)
-    const value: NewsEvent = { event, story, at }
+    const value = { event, story, at } as Event
     const waiter = this.#waiters.shift()
     if (waiter) waiter.resolve({ value, done: false })
     else this.#queue.push(value)
   }
 
   #subscribeMessage(): string {
-    const { tickers, breakingOnly, minImportance } = this.#options
+    const { tickers, breakingOnly, minImportance, events, flash } = this.#options
     const list = typeof tickers === "string" ? tickers.split(",") : tickers
+    const types = typeof events === "string" ? events.split(",") : events
     return JSON.stringify({
       type: "subscribe",
       news: {
         ...(list?.length ? { tickers: list } : {}),
         ...(breakingOnly !== undefined ? { breakingOnly } : {}),
         ...(minImportance !== undefined ? { minImportance } : {}),
+        ...(types?.length ? { events: types } : {}),
+        ...(flash !== undefined ? { flash } : {}),
       },
     })
   }

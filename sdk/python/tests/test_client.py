@@ -72,6 +72,18 @@ class RestTests(unittest.TestCase):
         GloomClient("gds_test", http_client=http).news.list(since=since)
         self.assertEqual(http.calls[0][1], {"since": "2026-12-01T00:30:00Z"})
 
+    def test_iter_changes_follows_the_cursor_to_the_newest_version(self):
+        def respond(url, params):
+            cursor = int(params.get("cursor", 0))
+            data = [{"id": str(cursor + 1)}] if cursor < 2 else []
+            return Response({"data": data, "meta": {"cursor": str(min(cursor + 1, 2))}})
+
+        http = Http(respond)
+        client = GloomClient("gds_test", http_client=http)
+        changes = client.news.iter_changes("2026-12-24T00:00:00Z", events="mna_announced")
+        self.assertEqual([change["id"] for change in changes], ["1", "2"])
+        self.assertEqual(http.calls[0][0], "https://api.gloom.sh/v1/stories/changes")
+
     def test_iter_follows_cursor_and_respects_max_items(self):
         client = GloomClient("gds_test", http_client=Http(pages))
         self.assertEqual([s["id"] for s in client.news.iter()], ["a", "b", "c"])
@@ -222,14 +234,33 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
             socket.frame(type="subscribed")
             for story_id in ("a", "b", "c"):
                 socket.frame(**news(story_id))
+            # A revision that adds no source is still an update; the same frame twice is one.
+            for version in (1, 2, 2):
+                frame = news("c")
+                frame["event"] = "updated"
+                frame["story"] = {**frame["story"], "version": version}
+                socket.frame(**frame)
+            socket.frame(**{**news("f"), "event": "flash"})
 
         client, sockets, headers = self.client([first, second])
-        stream = client.news.stream(tickers=["NVDA"], breaking_only=True)
-        self.assertEqual(await self.take(stream, 3), ["a", "b", "c"])
+        stream = client.news.stream(
+            tickers=["NVDA"], breaking_only=True, events="guidance_raised", flash=True
+        )
+        self.assertEqual(await self.take(stream, 6), ["a", "b", "c", "c", "c", "f"])
         self.assertEqual(headers[0], {"Authorization": "Bearer gds_test"})
         self.assertEqual(
             sockets[0].sent,
-            [{"type": "subscribe", "news": {"tickers": ["NVDA"], "breakingOnly": True}}],
+            [
+                {
+                    "type": "subscribe",
+                    "news": {
+                        "tickers": ["NVDA"],
+                        "breakingOnly": True,
+                        "events": ["guidance_raised"],
+                        "flash": True,
+                    },
+                }
+            ],
         )
         self.assertEqual(sockets[1].sent, sockets[0].sent)
         self.assertTrue(all(socket.closed for socket in sockets))

@@ -13,7 +13,7 @@ export type DisplayTier = "primary" | "related"
 export interface TickerLink {
   symbol: string
   exchange: string
-  /** Exchange-qualified listing when known, such as NVDA:NASDAQ. */
+  /** Exchange-qualified listing when known, such as NVDA:XNAS. */
   canonicalTicker: string
   relationType: TickerRelation
   displayTier: DisplayTier
@@ -24,6 +24,72 @@ export interface TickerLink {
   marketCap?: number | null
   priceChangePercent?: number | null
   sentiment?: Sentiment | null
+}
+
+/** What a story reports. New types may be added. */
+export type NewsEventType =
+  | "earnings_results"
+  | "earnings_preliminary"
+  | "guidance_raised"
+  | "guidance_cut"
+  | "guidance_other"
+  | "operating_update"
+  | "earnings_date"
+  | "mna_announced"
+  | "mna_talks"
+  | "mna_completed"
+  | "mna_terminated"
+  | "divestiture"
+  | "stake_change"
+  | "equity_offering"
+  | "debt_financing"
+  | "ipo_listing"
+  | "delisting_halt"
+  | "index_change"
+  | "private_funding"
+  | "buyback"
+  | "dividend"
+  | "stock_split"
+  | "fund_notice"
+  | "shareholder_meeting"
+  | "management_change"
+  | "layoffs_restructuring"
+  | "labor_action"
+  | "bankruptcy_distress"
+  | "contract_award"
+  | "partnership"
+  | "product_launch"
+  | "capex_expansion"
+  | "operational_disruption"
+  | "clinical_trial"
+  | "regulatory_approval"
+  | "resource_result"
+  | "lawsuit"
+  | "investigation_fine"
+  | "accounting_issue"
+  | "analyst_rating"
+  | "credit_rating"
+  | "short_report"
+  | "price_move"
+  | "options_flow"
+  | "central_bank"
+  | "economic_data"
+  | "government_policy"
+  | "geopolitics"
+  | "commodity_supply"
+  | "opinion_analysis"
+  | "award_marketing"
+  | "research_report"
+  | "other"
+
+export interface StoryEvent {
+  type: NewsEventType
+  /** rumored and proposed are not done; commentary reports nothing new. */
+  status: "happened" | "scheduled" | "proposed" | "rumored" | "denied" | "commentary" | null
+  /** For holders of the main company. */
+  effect: "positive" | "negative" | "mixed" | "none" | null
+  /** How sure the type is, 0 to 100. */
+  confidence: number | null
 }
 
 export interface Breaking {
@@ -62,6 +128,14 @@ export interface Story {
   sectors: string[]
   /** single_ticker, multi_ticker, sector, macro, and so on. */
   scope?: string
+  /** Null until read, a second or two after the story, and before 23 December 2026. */
+  event?: StoryEvent | null
+  /** Where the main report stands: first_announcement, confirmation, and so on. */
+  stage?: string | null
+  /** Who the main report credits, such as Reuters. */
+  originalSource?: string | null
+  /** The ISINs its releases list. */
+  isins?: string[]
   firstPublishedAt?: string
   lastPublishedAt: string
   firstSeenAt?: string
@@ -91,8 +165,37 @@ export interface Story {
   /** Sources reporting it. */
   sourceCount: number
   tickerLinks: TickerLink[]
+  /** The number of its last version, and when that was served. */
+  version?: number | null
+  revisedAt?: string | null
   /** Each merged report. Returned by news.get. */
   items?: StoryItem[]
+}
+
+/** One version of a story, as it was served. */
+export interface StoryChange {
+  id: string
+  storyId: string
+  version: number
+  kind: "new" | "revised" | "merged"
+  /** What differs from the version before: headline, event, tickers, scores... */
+  changed: string[]
+  /** When a reader could first have had it. */
+  availableAt: string
+  /** The story a merged one went into. */
+  mergedInto: string | null
+  story: Partial<Story> | null
+}
+
+/** A release or filing as it arrives, before its story. */
+export interface NewsFlash {
+  id: string
+  headline: string
+  primaryUrl: string
+  primaryPublisher: string | null
+  firstPublishedAt: string
+  firstSeenAt: string
+  tickerLinks: Pick<TickerLink, "symbol" | "exchange" | "canonicalTicker">[]
 }
 
 export interface Page {
@@ -113,6 +216,8 @@ export interface Meta {
   /** Null for a single record. */
   page: Page | null
   next: string | null
+  /** Where news.changes goes on from. */
+  cursor?: string | null
   notices: { code: string; message: string }[]
   [key: string]: unknown
 }
@@ -144,6 +249,8 @@ export interface NewsListParams {
   tickers?: string | string[]
   tickerTier?: "primary" | "related" | "any"
   tickerRelations?: TickerRelation | TickerRelation[]
+  /** Stories that report one of these. */
+  events?: NewsEventType | NewsEventType[]
   topics?: string | string[]
   sectors?: string | string[]
   sentiment?: Sentiment
@@ -158,6 +265,17 @@ export interface NewsListParams {
   /** 1 to 100. */
   limit?: number
   cursor?: string
+}
+
+export interface NewsChangesParams {
+  /** Versions served at or after this. Still sent with a cursor. */
+  since: string | Date
+  tickers?: string | string[]
+  events?: NewsEventType | NewsEventType[]
+  /** meta.cursor of the last read. */
+  cursor?: string
+  /** 1 to 100. */
+  limit?: number
 }
 
 export interface FilingEventsParams {
@@ -181,11 +299,22 @@ export interface NewsEvent {
   at: string | number
 }
 
+/** Sent only to a stream opened with flash: true. */
+export interface NewsFlashEvent {
+  event: "flash"
+  story: NewsFlash
+  at: string | number
+}
+
 export interface NewsStreamOptions {
   /** Omit for every ticker your plan covers. */
   tickers?: string | string[]
   breakingOnly?: boolean
   minImportance?: number
+  /** Only stories that report one of these. */
+  events?: NewsEventType | NewsEventType[]
+  /** Also each release and filing as it arrives, before its story. */
+  flash?: boolean
   /** Stops the stream when aborted. */
   signal?: AbortSignal
   /** Error frames and dropped connections. The stream keeps retrying unless the key is refused. */

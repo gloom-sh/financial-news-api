@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from .errors import GloomApiError, error_from_body
 from .stream import DEFAULT_STREAM_URL, stream_news
-from .types import ApiResponse, NewsEvent, Story
+from .types import ApiResponse, NewsEvent, Story, StoryChange
 
 DEFAULT_BASE_URL = "https://api.gloom.sh/v1"
 
@@ -115,6 +115,21 @@ class _News:
     def get(self, story_id: str) -> ApiResponse:
         return self._client.request(f"/stories/{quote(story_id, safe='')}")
 
+    def changes(self, since: str | datetime, **params: Any) -> ApiResponse:
+        """GET /v1/stories/changes: every version of a story as it was served."""
+        return self._client.request("/stories/changes", {"since": since, **params})
+
+    def iter_changes(self, since: str | datetime, **params: Any) -> Iterator[StoryChange]:
+        """Versions until the newest one. Each page is one billed call."""
+        cursor = params.pop("cursor", None)
+        while True:
+            page = self.changes(since, cursor=cursor, **params)
+            yield from page["data"]
+            following = (page.get("meta") or {}).get("cursor")
+            if not following or following == cursor or not page["data"]:
+                return
+            cursor = following
+
     def sources(self) -> ApiResponse:
         return self._client.request("/stories/sources")
 
@@ -215,6 +230,22 @@ class _AsyncNews:
     async def get(self, story_id: str) -> ApiResponse:
         return await self._client.request(f"/stories/{quote(story_id, safe='')}")
 
+    async def changes(self, since: str | datetime, **params: Any) -> ApiResponse:
+        """GET /v1/stories/changes: every version of a story as it was served."""
+        return await self._client.request("/stories/changes", {"since": since, **params})
+
+    async def iter_changes(self, since: str | datetime, **params: Any) -> AsyncIterator[StoryChange]:
+        """Versions until the newest one. Each page is one billed call."""
+        cursor = params.pop("cursor", None)
+        while True:
+            page = await self.changes(since, cursor=cursor, **params)
+            for change in page["data"]:
+                yield change
+            following = (page.get("meta") or {}).get("cursor")
+            if not following or following == cursor or not page["data"]:
+                return
+            cursor = following
+
     async def sources(self) -> ApiResponse:
         return await self._client.request("/stories/sources")
 
@@ -279,6 +310,7 @@ def story_to_row(story: Story) -> dict[str, Any]:
         "last_published_at": story.get("lastPublishedAt"),
         "headline": story.get("headline"),
         "primary_ticker": primary.get("canonicalTicker") if primary else None,
+        "event": (story.get("event") or {}).get("type"),
         "importance": scores.get("importance"),
         "breaking": bool((story.get("breaking") or {}).get("active")),
         "source_count": story.get("sourceCount"),
